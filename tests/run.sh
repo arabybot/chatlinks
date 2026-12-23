@@ -11,7 +11,7 @@ for engine in pdflatex xelatex lualatex; do
     echo "$engine: ${done:-did not finish}, wrong: $wrong"
     if [ -z "$done" ] || [ "$wrong" != 0 ]; then
         bad=1
-        grep -A4 '^! ' "$out/cases.txt" | head -40
+        grep -A3 '^! ' "$out/cases.txt" | awk '!seen[$0]++' | head -24
     fi
     $engine -interaction=nonstopmode -output-directory="$out" tests/wrong.tex > "$out/wrong.txt" 2>&1
     for word in 'not a phone number' 'no chat service called' 'account is empty' 'cannot carry a message'; do
