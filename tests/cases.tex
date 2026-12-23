@@ -1,0 +1,47 @@
+% Every address the package writes, compared with what it must be.
+\documentclass{article}
+\usepackage{chatlinks}
+\ExplSyntaxOn
+\int_new:N \g_checks_int
+\cs_generate_variant:Nn \str_if_eq:nnTF { Ve }
+\msg_new:nnn { test } { wrong } { #1~->~\iow_newline: got~~~~~~#2~\iow_newline: expected~#3 }
+\cs_generate_variant:Nn \msg_error:nnnnn { nnnVe }
+% \check[options]{service}{contact}{expected}
+\NewDocumentCommand \check { O{} m m m }
+  {
+    \chaturl [#1] {#2} {#3} \result
+    \int_gincr:N \g_checks_int
+    \str_if_eq:VeTF \result { \tl_to_str:n {#4} } { }
+      { \msg_error:nnnVe { test } { wrong } {#2~#3} \result { \tl_to_str:n {#4} } }
+  }
+\cs_new:Npn \checks { \int_use:N \g_checks_int }
+\ExplSyntaxOff
+\begin{document}
+\catcode`\%=12
+\catcode`\#=12
+\check{whatsapp}{+20 100 123 4567}{https://wa.me/201001234567}
+\check{WhatsApp}{0020 (100) 123-4567}{https://wa.me/201001234567}
+\check{whatsapp}{20.100.123.4567}{https://wa.me/201001234567}
+\check{whatsapp}{+٢٠ ١٠٠ ١٢٣ ٤٥٦٧}{https://wa.me/201001234567}
+\check{whatsapp}{+۲۰۱۰۰۱۲۳۴۵۶۷}{https://wa.me/201001234567}
+\check[country=20]{whatsapp}{0100 123 4567}{https://wa.me/201001234567}
+\check[country=20]{whatsapp}{+966 50 123 4567}{https://wa.me/966501234567}
+\check[country=20]{whatsapp}{00966501234567}{https://wa.me/966501234567}
+\check[message={Hello there}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=Hello%20there}
+\check[message={Order #15 & 20\% off, ok?}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=Order%20%2315%20%26%2020%25%20off%2C%20ok%3F}
+\check[message={a=b+c/d_e-f.g}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=a%3Db%2Bc%2Fd_e-f.g}
+\check[message={First\\Second\\ Third}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=First%0ASecond%0AThird}
+\check[message={السلام عليكم}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85}
+\check[message={Größe – 5 €}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=Gr%C3%B6%C3%9Fe%20%E2%80%93%205%20%E2%82%AC}
+\check[message={👋}]{whatsapp}{+201001234567}{https://wa.me/201001234567?text=%F0%9F%91%8B}
+\check{telegram}{@some_name}{https://t.me/some_name}
+\check{telegram}{some\_name}{https://t.me/some_name}
+\check{telegram}{+20 100 123 4567}{https://t.me/+201001234567}
+\check[message={Hi}]{telegram}{@some_name}{https://t.me/some_name?text=Hi}
+\check{signal}{+20 100 123 4567}{https://signal.me/#p/+201001234567}
+\check[message={Hi}]{messenger}{some.page}{https://m.me/some.page?text=Hi}
+\check{instagram}{@some.page}{https://ig.me/m/some.page}
+\check[message={Call me}]{sms}{+20 100 123 4567}{sms:+201001234567?body=Call%20me}
+\check{phone}{+20 100 123 4567}{tel:+201001234567}
+\typeout{CHECKS DONE: \checks}
+\end{document}

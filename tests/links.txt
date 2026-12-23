@@ -1,0 +1,7 @@
+https://wa.me/201001234567
+https://wa.me/201001234567?text=Hello%20%231%20%26%205%25%0ABye
+https://signal.me/#p/+201001234567
+https://t.me/some_name
+sms:+201001234567?body=Hi%20there
+https://wa.me/201001234567?text=Hello%20%231%20%26%205%25
+https://ig.me/m/some.page

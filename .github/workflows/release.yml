@@ -1,0 +1,26 @@
+name: Release
+on:
+  push:
+    tags: ['*']
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Documentation
+        run: |
+          for run in 1 2; do
+            docker run --rm -v "$PWD:/work" -w /work texlive/texlive:latest lualatex -interaction=nonstopmode -halt-on-error chatlinks-doc.tex
+          done
+      - name: Archive as CTAN wants it
+        run: |
+          mkdir -p out/chatlinks
+          cp README.md CHANGELOG.md chatlinks.sty chatlinks-doc.tex chatlinks-doc.pdf out/chatlinks/
+          chmod 644 out/chatlinks/*
+          cd out && zip -r chatlinks.zip chatlinks && zipinfo chatlinks.zip
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/chatlinks.zip chatlinks-doc.pdf --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."

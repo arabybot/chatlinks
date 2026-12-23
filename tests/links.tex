@@ -1,0 +1,18 @@
+% What the PDF really holds: the links, and the text that a reader sees.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[country=20]{chatlinks}
+\begin{document}
+\whatsapplink{0100 123 4567}
+
+\whatsapplink[text=Chat with us, message={Hello #1 & 5\%\\Bye}]{0100 123 4567}
+
+\chatlink{signal}{+20 100 123 4567} and \chatlink{telegram}{@some_name}
+
+\footnote{\chatlink[message={Hi there}]{sms}{+20 100 123 4567}}
+
+\whatsappqr[message={Hello #1 & 5\%}]{0100 123 4567}
+\chatqr[qr={height=3cm,level=H}]{signal}{+20 100 123 4567}
+
+\section{Write to \chatlink{instagram}{@some.page}}
+\end{document}

@@ -1,0 +1,333 @@
+%% chatlinks.sty: links and QR codes that open a chat with a ready message
+%%
+%% Copyright 2026 ArabyBot <support@arabybot.com>
+%%
+%% This work may be distributed and/or modified under the conditions of the
+%% LaTeX Project Public License, either version 1.3c of this license or (at
+%% your option) any later version. The latest version of this license is in
+%% https://www.latex-project.org/lppl.txt and version 1.3c or later is part
+%% of all distributions of LaTeX version 2008 or later.
+%%
+%% This work has the LPPL maintenance status `maintained'.
+%% The Current Maintainer of this work is ArabyBot.
+%% This work consists of the files chatlinks.sty and chatlinks-doc.tex and the
+%% derived file chatlinks-doc.pdf.
+%%
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesExplPackage {chatlinks} {2026-12-23} {1.0.0}
+  {Links and QR codes that open a chat}
+
+\RequirePackage { qrcode }
+\RequirePackage { hyperref }
+
+%% Variables
+
+\str_new:N  \l__chatlinks_url_str
+\str_new:N  \l__chatlinks_contact_str
+\str_new:N  \l__chatlinks_part_str
+\str_new:N  \l__chatlinks_hex_str
+\str_new:N  \l__chatlinks_native_str
+\str_new:N  \l__chatlinks_service_str
+\tl_new:N   \l__chatlinks_shown_tl
+\int_new:N  \l__chatlinks_point_int
+\bool_new:N \l__chatlinks_plus_bool
+
+% What the engine hands us: characters, or the bytes of a UTF-8 file
+\bool_lazy_or:nnF { \sys_if_engine_luatex_p: } { \sys_if_engine_xetex_p: }
+  { \str_set:Nn \l__chatlinks_native_str { utf8 } }
+
+\cs_generate_variant:Nn \str_replace_all:Nnn { Nee , Nen }
+\cs_generate_variant:Nn \str_put_right:Nn { Ne }
+\cs_generate_variant:Nn \str_set:Nn { Ne }
+\cs_generate_variant:Nn \str_set_convert:Nnnn { NVVn }
+\cs_generate_variant:Nn \msg_error:nnnn { nnVV }
+
+%% Messages
+
+\msg_new:nnn { chatlinks } { service }
+  {
+    There~is~no~chat~service~called~`#1'.~
+    Known:~whatsapp,~telegram,~signal,~messenger,~instagram,~sms~and~phone.
+  }
+\msg_new:nnn { chatlinks } { number }
+  {
+    `#1'~is~not~a~phone~number~that~#2~can~open.~
+    Write~it~with~the~country~code,~as~in~+20~100~123~4567,~
+    or~set~the~key~`country'.
+  }
+\msg_new:nnn { chatlinks } { empty }
+  { The~name~of~the~#1~account~is~empty. }
+\msg_new:nnn { chatlinks } { message }
+  { A~link~to~#1~cannot~carry~a~message;~the~key~`message'~was~left~out. }
+
+%% Options
+
+\keys_define:nn { chatlinks }
+  {
+    message  .tl_set:N  = \l__chatlinks_message_tl ,
+    text     .tl_set:N  = \l__chatlinks_text_tl ,
+    country  .str_set:N = \l__chatlinks_country_str ,
+    qr       .tl_set:N  = \l__chatlinks_qr_tl ,
+    qr       .initial:n = { height = 2cm , level = M } ,
+  }
+\NewDocumentCommand \chatsetup { m } { \keys_set:nn { chatlinks } {#1} }
+
+%% The person at the other end
+
+% Turns the contact into the digits of an international number
+\cs_new_protected:Npn \__chatlinks_number:
+  {
+    \str_set_convert:NVVn \l__chatlinks_hex_str \l__chatlinks_contact_str
+      \l__chatlinks_native_str { utf32be/hex }
+    \str_clear:N \l__chatlinks_part_str
+    \bool_set_false:N \l__chatlinks_plus_bool
+    \exp_after:wN \__chatlinks_eight:nnnnnnnn \l__chatlinks_hex_str
+      \q_recursion_tail \q_recursion_tail \q_recursion_tail \q_recursion_tail
+      \q_recursion_tail \q_recursion_tail \q_recursion_tail \q_recursion_tail
+      \q_recursion_stop
+    \bool_if:NF \l__chatlinks_plus_bool { \__chatlinks_country: }
+    \bool_lazy_all:nF
+      {
+        { ! \int_compare_p:nNn { \str_count:N \l__chatlinks_part_str } < { 7 } }
+        { ! \int_compare_p:nNn { \str_count:N \l__chatlinks_part_str } > { 15 } }
+        { ! \str_if_eq_p:ee { \str_head:N \l__chatlinks_part_str } { 0 } }
+      }
+      {
+        \msg_error:nnVV { chatlinks } { number }
+          \l__chatlinks_contact_str \l__chatlinks_service_str
+      }
+    \str_set_eq:NN \l__chatlinks_contact_str \l__chatlinks_part_str
+    \tl_set:Ne \l__chatlinks_shown_tl { + \l__chatlinks_contact_str }
+  }
+
+% Without a plus: 00 is one too, and 0 starts a number inside the country
+\cs_new_protected:Npn \__chatlinks_country:
+  {
+    \str_if_eq:eeTF { \str_range:Nnn \l__chatlinks_part_str { 1 } { 2 } } { 00 }
+      {
+        \str_set:Ne \l__chatlinks_part_str
+          { \str_range:Nnn \l__chatlinks_part_str { 3 } { -1 } }
+      }
+      {
+        \str_if_empty:NF \l__chatlinks_country_str
+          {
+            \str_if_eq:eeT { \str_head:N \l__chatlinks_part_str } { 0 }
+              {
+                \str_set:Ne \l__chatlinks_part_str
+                  {
+                    \l__chatlinks_country_str
+                    \str_range:Nnn \l__chatlinks_part_str { 2 } { -1 }
+                  }
+              }
+          }
+      }
+  }
+
+% One character of the number, as eight hexadecimal digits
+\cs_new_protected:Npn \__chatlinks_eight:nnnnnnnn #1#2#3#4#5#6#7#8
+  {
+    \quark_if_recursion_tail_stop:n {#1}
+    \int_set:Nn \l__chatlinks_point_int { \int_from_hex:n { #1#2#3#4#5#6#7#8 } }
+    \int_compare:nNnT { \l__chatlinks_point_int } = { "2B }
+      {
+        \str_if_empty:NT \l__chatlinks_part_str
+          { \bool_set_true:N \l__chatlinks_plus_bool }
+      }
+    \__chatlinks_digit:n { "0030 }
+    % The digits of Arabic, and those of Persian and Urdu
+    \__chatlinks_digit:n { "0660 }
+    \__chatlinks_digit:n { "06F0 }
+    \__chatlinks_eight:nnnnnnnn
+  }
+\cs_new_protected:Npn \__chatlinks_digit:n #1
+  {
+    \bool_lazy_or:nnF
+      { \int_compare_p:nNn { \l__chatlinks_point_int } < {#1} }
+      { \int_compare_p:nNn { \l__chatlinks_point_int } > { #1 + 9 } }
+      {
+        \str_put_right:Ne \l__chatlinks_part_str
+          { \int_eval:n { \l__chatlinks_point_int - #1 } }
+      }
+  }
+
+% The name of an account, with or without its @
+\cs_new_protected:Npn \__chatlinks_name:
+  {
+    \str_remove_all:Nn \l__chatlinks_contact_str { ~ }
+    \str_if_eq:eeT { \str_head:N \l__chatlinks_contact_str } { \c__chatlinks_at_str }
+      { \str_set:Ne \l__chatlinks_contact_str { \str_tail:N \l__chatlinks_contact_str } }
+    \str_replace_all:Nee \l__chatlinks_contact_str
+      { \c_backslash_str \c_underscore_str } { \c_underscore_str }
+    \str_if_empty:NT \l__chatlinks_contact_str
+      { \msg_error:nnV { chatlinks } { empty } \l__chatlinks_service_str }
+    \tl_set:Ne \l__chatlinks_shown_tl
+      { \c__chatlinks_at_str \l__chatlinks_contact_str }
+    \__chatlinks_escape:NN \l__chatlinks_contact_str \l__chatlinks_contact_str
+  }
+\str_const:Ne \c__chatlinks_at_str { \char_generate:nn { 64 } { 12 } }
+
+%% The message
+
+% #1: a string; #2: receives it with everything but letters and digits as %XX
+\cs_new_protected:Npn \__chatlinks_escape:NN #1#2
+  {
+    \str_set_convert:NVVn \l__chatlinks_part_str #1
+      \l__chatlinks_native_str { utf8/url }
+    \str_set_eq:NN #2 \l__chatlinks_part_str
+  }
+
+% Adds the message to the address, after #1
+\cs_new_protected:Npn \__chatlinks_message:n #1
+  {
+    \tl_if_empty:NF \l__chatlinks_message_tl
+      {
+        \str_set:NV \l__chatlinks_part_str \l__chatlinks_message_tl
+        % \\ starts a new line; \% and \& and so on are written as in \href
+        \str_replace_all:Nee \l__chatlinks_part_str
+          { \c_backslash_str \c_backslash_str \c_space_tl } { \char_generate:nn { 10 } { 12 } }
+        \str_replace_all:Nee \l__chatlinks_part_str
+          { \c_backslash_str \c_backslash_str } { \char_generate:nn { 10 } { 12 } }
+        \str_replace_all:Nee \l__chatlinks_part_str
+          { \c_hash_str \c_hash_str } { \c_hash_str }
+        \clist_map_inline:nn
+          {
+            \c_hash_str , \c_percent_str , \c_ampersand_str , \c_underscore_str ,
+            \c_dollar_str , \c_left_brace_str , \c_right_brace_str
+          }
+          { \str_replace_all:Nee \l__chatlinks_part_str { \c_backslash_str ##1 } { ##1 } }
+        \str_replace_all:Nee \l__chatlinks_part_str { \c_tilde_str } { \c_space_tl }
+        \__chatlinks_escape:NN \l__chatlinks_part_str \l__chatlinks_part_str
+        \str_put_right:Ne \l__chatlinks_url_str { \tl_to_str:n {#1} \l__chatlinks_part_str }
+      }
+  }
+\cs_new_protected:Npn \__chatlinks_no_message:
+  {
+    \tl_if_empty:NF \l__chatlinks_message_tl
+      { \msg_warning:nnV { chatlinks } { message } \l__chatlinks_service_str }
+  }
+
+%% The services
+
+% #1: service; #2: contact. Sets \l__chatlinks_url_str and \l__chatlinks_shown_tl
+\cs_new_protected:Npn \__chatlinks_address:nn #1#2
+  {
+    \str_set:Ne \l__chatlinks_service_str { \str_lowercase:n {#1} }
+    \str_set:Nn \l__chatlinks_contact_str {#2}
+    \str_clear:N \l__chatlinks_url_str
+    \str_case:VnF \l__chatlinks_service_str
+      {
+        { whatsapp }
+          {
+            \__chatlinks_number:
+            \__chatlinks_url:n { https://wa.me/ }
+            \__chatlinks_message:n { ?text= }
+          }
+        { telegram }
+          {
+            \__chatlinks_if_number:TF
+              {
+                \__chatlinks_number:
+                \__chatlinks_url:n { https://t.me/+ }
+              }
+              {
+                \__chatlinks_name:
+                \__chatlinks_url:n { https://t.me/ }
+              }
+            \__chatlinks_message:n { ?text= }
+          }
+        { signal }
+          {
+            \__chatlinks_number:
+            \str_set:Ne \l__chatlinks_url_str
+              { https://signal.me/ \c_hash_str p/+ \l__chatlinks_contact_str }
+            \__chatlinks_no_message:
+          }
+        { messenger }
+          {
+            \__chatlinks_name:
+            \__chatlinks_url:n { https://m.me/ }
+            \__chatlinks_message:n { ?text= }
+          }
+        { instagram }
+          {
+            \__chatlinks_name:
+            \__chatlinks_url:n { https://ig.me/m/ }
+            \__chatlinks_no_message:
+          }
+        { sms }
+          {
+            \__chatlinks_number:
+            \__chatlinks_url:n { sms:+ }
+            \__chatlinks_message:n { ?body= }
+          }
+        { phone }
+          {
+            \__chatlinks_number:
+            \__chatlinks_url:n { tel:+ }
+            \__chatlinks_no_message:
+          }
+      }
+      { \msg_error:nnV { chatlinks } { service } \l__chatlinks_service_str }
+  }
+\cs_new_protected:Npn \__chatlinks_url:n #1
+  { \str_set:Ne \l__chatlinks_url_str { \tl_to_str:n {#1} \l__chatlinks_contact_str } }
+
+% A Telegram name starts with a letter, a number with a digit or a plus
+\prg_new_protected_conditional:Npnn \__chatlinks_if_number: { TF }
+  {
+    \regex_match:nVTF { \A \s* [+0-9(] } \l__chatlinks_contact_str
+      { \prg_return_true: } { \prg_return_false: }
+  }
+\cs_generate_variant:Nn \regex_match:nnTF { nV }
+
+%% Commands
+
+\cs_new_protected:Npn \__chatlinks_shown:
+  {
+    \tl_if_empty:NTF \l__chatlinks_text_tl
+      {
+        \cs_if_exist_use:N \textLR
+          { \l__chatlinks_shown_tl }
+      }
+      { \l__chatlinks_text_tl }
+  }
+
+% \chatlink[options]{service}{contact}
+\NewDocumentCommand \chatlink { O{} m m }
+  {
+    \mode_leave_vertical:
+    \group_begin:
+      \keys_set:nn { chatlinks } {#1}
+      \__chatlinks_address:nn {#2} {#3}
+      \exp_args:NV \href \l__chatlinks_url_str { \__chatlinks_shown: }
+    \group_end:
+  }
+
+% \chatqr[options]{service}{contact}
+\NewDocumentCommand \chatqr { O{} m m }
+  {
+    \mode_leave_vertical:
+    \group_begin:
+      \keys_set:nn { chatlinks } {#1}
+      \__chatlinks_address:nn {#2} {#3}
+      \use:e
+        { \exp_not:N \qrcode [ \exp_not:V \l__chatlinks_qr_tl ] { \l__chatlinks_url_str } }
+    \group_end:
+  }
+
+% \chaturl[options]{service}{contact}{\macro}: the address, for other commands
+\NewDocumentCommand \chaturl { O{} m m m }
+  {
+    \group_begin:
+      \keys_set:nn { chatlinks } {#1}
+      \__chatlinks_address:nn {#2} {#3}
+      \exp_args:NNNV
+    \group_end:
+    \tl_set:Nn #4 \l__chatlinks_url_str
+  }
+
+\NewDocumentCommand \whatsapplink { O{} m } { \chatlink [#1] { whatsapp } {#2} }
+\NewDocumentCommand \whatsappqr   { O{} m } { \chatqr   [#1] { whatsapp } {#2} }
+
+\ProcessKeyOptions [ chatlinks ]
+\endinput

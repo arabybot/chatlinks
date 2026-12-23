@@ -1,0 +1,163 @@
+% Documentation of chatlinks. Compile twice with LuaLaTeX.
+% Copyright 2026 ArabyBot. LaTeX Project Public License 1.3c or later.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage{fontspec}
+\usepackage{booktabs,array}
+\usepackage{chatlinks}
+\usepackage{xcolor}
+\definecolor{link}{HTML}{0B5C4A}
+\hypersetup{colorlinks, allcolors=link,
+  pdftitle={chatlinks: links and QR codes that open a chat},
+  pdfauthor={ArabyBot}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55\baselineskip}
+\newcommand\cs[1]{\texttt{\textbackslash#1}}
+\newcommand\arg[1]{\texttt{\{}\textit{#1}\texttt{\}}}
+\newcommand\opt[1]{\texttt{[}\textit{#1}\texttt{]}}
+\newcommand\key[1]{\par\medskip\texttt{#1}\par\nobreak}
+
+\title{\textsf{chatlinks}\\[.3ex]\large Links and QR codes that open a chat with a ready message}
+\author{ArabyBot\thanks{support@arabybot.com}}
+\date{Version 1.0.0, 23 December 2026}
+
+\begin{document}
+\maketitle
+
+\section{What it is for}
+
+An invoice, a menu, a flyer or a paper often ends with a way to write to its author.
+Many people now do that in a chat app. Each app has a kind of address that opens a
+chat with one person, and some let the address carry a message, ready to send.
+
+These addresses are short but easy to get wrong. The number must have its country code
+and no plus sign for one app and a plus sign for the next, and the message must be
+encoded, line breaks and Arabic letters included. A wrong address looks like a right one
+until somebody scans it from a printed page. \textsf{chatlinks} writes them for you, as a
+link or as a QR code, from the number and the message as you would type them anywhere.
+
+\section{Use}
+
+\begin{verbatim}
+\usepackage[country=20]{chatlinks}
+\end{verbatim}
+
+The package loads \textsf{hyperref} and \textsf{qrcode}. It needs \LaTeX\ from June 2022
+or later and works with pdf\LaTeX, Xe\LaTeX\ and Lua\LaTeX, with no shell escape.
+
+\key{\cs{chatlink}\opt{options}\arg{service}\arg{contact}}
+
+Writes a link. Without the option \texttt{text}, the reader sees the number or the name.
+
+\key{\cs{chatqr}\opt{options}\arg{service}\arg{contact}}
+
+Draws the QR code of the same address.
+
+\key{\cs{whatsapplink}\opt{options}\arg{number}\quad\cs{whatsappqr}\opt{options}\arg{number}}
+
+Short forms for the service \texttt{whatsapp}.
+
+\key{\cs{chaturl}\opt{options}\arg{service}\arg{contact}\arg{macro}}
+
+Stores the address in a macro, for use with another package.
+
+\key{\cs{chatsetup}\arg{options}}
+
+Sets options for the rest of the group.
+
+\begin{center}
+\begin{minipage}{.66\linewidth}
+\begin{verbatim}
+\whatsapplink{+20 100 123 4567}
+
+\whatsapplink[text=Ask about this invoice,
+  message={Hello, about invoice \#1042:}]
+  {+20 100 123 4567}
+
+\whatsappqr[message={Hello, I would like
+  to book a table.}]{+20 100 123 4567}
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}{.3\linewidth}
+\whatsapplink{+20 100 123 4567}
+
+\whatsapplink[text=Ask about this invoice,
+  message={Hello, about invoice \#1042:}]
+  {+20 100 123 4567}
+
+\whatsappqr[message={Hello, I would like
+  to book a table.}]{+20 100 123 4567}
+\end{minipage}
+\end{center}
+
+The number in the examples is not a real one.
+
+\section{Services}
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Service & Contact & Address & Message \\
+\midrule
+\texttt{whatsapp}  & number & \texttt{https://wa.me/\textit{digits}} & yes \\
+\texttt{telegram}  & name or number & \texttt{https://t.me/\textit{name}} & yes \\
+\texttt{signal}    & number & \texttt{https://signal.me/\#p/+\textit{digits}} & no \\
+\texttt{messenger} & name & \texttt{https://m.me/\textit{name}} & yes \\
+\texttt{instagram} & name & \texttt{https://ig.me/m/\textit{name}} & no \\
+\texttt{sms}       & number & \texttt{sms:+\textit{digits}} & yes \\
+\texttt{phone}     & number & \texttt{tel:+\textit{digits}} & no \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A message given to a service that cannot carry one is left out with a warning. The
+reader still has to press send: no address can send a message by itself.
+
+\section{Options}
+
+\begin{description}
+\item[\texttt{message =} \textit{text}]
+  The message that waits in the chat. Put it in braces when it has a comma. \verb|\\|
+  starts a new line. Write \verb|\%|, \verb|\#|, \verb|\&| and \verb|\_| as in any text;
+  other commands have no meaning here. Any language works, and so do emoji.
+\item[\texttt{text =} \textit{words}]
+  What the reader sees and clicks.
+\item[\texttt{country =} \textit{digits}]
+  The country code for numbers written the way they are dialled at home. With
+  \texttt{country=20}, \texttt{0100 123 4567} becomes \texttt{+20 100 123 4567}. Numbers
+  that begin with \texttt{+} or \texttt{00} are not touched. Do not use it for a country
+  that keeps the first zero in international numbers, such as Italy.
+\item[\texttt{qr =} \arg{options of \texttt{\cs{qrcode}}}]
+  Size and error correction of the QR code. The default is
+  \texttt{\{height=2cm, level=M\}}. A long message makes a dense code: print it larger, or
+  shorten the message.
+\end{description}
+
+\section{Numbers}
+
+Spaces, hyphens, dots and brackets may stay in a number. The digits of Arabic, Persian
+and Urdu are read as well. A number must have 7 to 15 digits with its country code, which
+is the limit of the international numbering plan; anything else stops with an error, and
+so does a number that still begins with a zero.
+
+The package cannot know whether a number exists or uses the app.
+
+\section{Tests}
+
+The package is tested with three engines and with \TeX\ Live from 2022 to today: the
+address of every service, messages in several scripts, numbers in several styles, and the
+links read back from a finished PDF.
+
+Source and tests: \url{https://github.com/arabybot/chatlinks}.
+Outside \LaTeX, the
+\href{https://arabybot.com/tools/whatsapp-link-generator?lang=en}{WhatsApp link generator}
+makes the same address and its QR code in the browser.
+
+\section{Licence}
+
+LaTeX Project Public License, version 1.3c or later. The maintainer is ArabyBot. The
+package was written with the help of an AI assistant (Claude); the tests above are part of
+the repository, so that anybody can repeat them. It has no connection with the companies
+behind the apps, whose names belong to them.
+
+\end{document}
