@@ -180,6 +180,9 @@
   {
     \str_set_convert:NVVn \l__chatlinks_part_str #1
       \l__chatlinks_native_str { utf8/url }
+    % LaTeX of 2022 writes digits as %3X too, which is right but makes a long address
+    \int_step_inline:nnn { 0 } { 9 }
+      { \str_replace_all:Nee \l__chatlinks_part_str { \c_percent_str 3 ##1 } { ##1 } }
     \str_set_eq:NN #2 \l__chatlinks_part_str
   }
 

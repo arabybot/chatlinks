@@ -13,7 +13,7 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{.55\baselineskip}
 \newcommand\cs[1]{\texttt{\textbackslash#1}}
-\newcommand\arg[1]{\texttt{\{}\textit{#1}\texttt{\}}}
+\newcommand\marg[1]{\texttt{\{}\textit{#1}\texttt{\}}}
 \newcommand\opt[1]{\texttt{[}\textit{#1}\texttt{]}}
 \newcommand\key[1]{\par\medskip\texttt{#1}\par\nobreak}
 
@@ -45,23 +45,23 @@ link or as a QR code, from the number and the message as you would type them any
 The package loads \textsf{hyperref} and \textsf{qrcode}. It needs \LaTeX\ from June 2022
 or later and works with pdf\LaTeX, Xe\LaTeX\ and Lua\LaTeX, with no shell escape.
 
-\key{\cs{chatlink}\opt{options}\arg{service}\arg{contact}}
+\key{\cs{chatlink}\opt{options}\marg{service}\marg{contact}}
 
 Writes a link. Without the option \texttt{text}, the reader sees the number or the name.
 
-\key{\cs{chatqr}\opt{options}\arg{service}\arg{contact}}
+\key{\cs{chatqr}\opt{options}\marg{service}\marg{contact}}
 
 Draws the QR code of the same address.
 
-\key{\cs{whatsapplink}\opt{options}\arg{number}\quad\cs{whatsappqr}\opt{options}\arg{number}}
+\key{\cs{whatsapplink}\opt{options}\marg{number}\quad\cs{whatsappqr}\opt{options}\marg{number}}
 
 Short forms for the service \texttt{whatsapp}.
 
-\key{\cs{chaturl}\opt{options}\arg{service}\arg{contact}\arg{macro}}
+\key{\cs{chaturl}\opt{options}\marg{service}\marg{contact}\marg{macro}}
 
 Stores the address in a macro, for use with another package.
 
-\key{\cs{chatsetup}\arg{options}}
+\key{\cs{chatsetup}\marg{options}}
 
 Sets options for the rest of the group.
 
@@ -127,7 +127,7 @@ reader still has to press send: no address can send a message by itself.
   \texttt{country=20}, \texttt{0100 123 4567} becomes \texttt{+20 100 123 4567}. Numbers
   that begin with \texttt{+} or \texttt{00} are not touched. Do not use it for a country
   that keeps the first zero in international numbers, such as Italy.
-\item[\texttt{qr =} \arg{options of \texttt{\cs{qrcode}}}]
+\item[\texttt{qr =} \marg{options of \texttt{\cs{qrcode}}}]
   Size and error correction of the QR code. The default is
   \texttt{\{height=2cm, level=M\}}. A long message makes a dense code: print it larger, or
   shorten the message.
