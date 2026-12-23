@@ -38,6 +38,7 @@
 
 \cs_generate_variant:Nn \str_replace_all:Nnn { Nee , Nen }
 \cs_generate_variant:Nn \str_put_right:Nn { Ne }
+\cs_generate_variant:Nn \tl_replace_all:Nnn { Nen }
 \cs_generate_variant:Nn \str_set:Nn { Ne }
 \cs_generate_variant:Nn \str_set_convert:Nnnn { NVVn }
 \cs_generate_variant:Nn \msg_error:nnnn { nnVV }
@@ -162,6 +163,8 @@
       { \msg_error:nnV { chatlinks } { empty } \l__chatlinks_service_str }
     \tl_set:Ne \l__chatlinks_shown_tl
       { \c__chatlinks_at_str \l__chatlinks_contact_str }
+    % the old text fonts have another sign in the place of the underscore
+    \tl_replace_all:Nen \l__chatlinks_shown_tl { \c_underscore_str } { \textunderscore }
     \__chatlinks_escape:NN \l__chatlinks_contact_str \l__chatlinks_contact_str
   }
 \str_const:Ne \c__chatlinks_at_str { \char_generate:nn { 64 } { 12 } }
