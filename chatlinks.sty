@@ -306,6 +306,32 @@
     \group_end:
   }
 
+\cs_new_protected:Npn \__chatlinks_qr:n #1
+  {
+    \use:e
+      {
+        \exp_not:N \qrcode #1 [ \exp_not:V \l__chatlinks_qr_tl ]
+          { \l__chatlinks_url_str }
+      }
+  }
+% XeTeX's driver measures a link by the letters in it, and a QR code has none:
+% the code is drawn without a link (the star) and the link is laid over it.
+\box_new:N \l__chatlinks_qr_box
+\cs_new_protected:Npn \__chatlinks_qr_xetex:
+  {
+    \hbox_set:Nn \l__chatlinks_qr_box { \__chatlinks_qr:n { * } }
+    \tex_special:D
+      {
+        pdf:ann ~
+        width ~ \dim_eval:n { \box_wd:N \l__chatlinks_qr_box } ~
+        height ~ \dim_eval:n { \box_ht:N \l__chatlinks_qr_box } ~
+        depth ~ \dim_eval:n { \box_dp:N \l__chatlinks_qr_box } ~
+        << /Type /Annot /Subtype /Link /Border [ 0 ~ 0 ~ 0 ]
+        /A << /S /URI /URI ( \l__chatlinks_url_str ) >> >>
+      }
+    \box_use_drop:N \l__chatlinks_qr_box
+  }
+
 % \chatqr[options]{service}{contact}
 \NewDocumentCommand \chatqr { O{} m m }
   {
@@ -313,8 +339,7 @@
     \group_begin:
       \keys_set:nn { chatlinks } {#1}
       \__chatlinks_address:nn {#2} {#3}
-      \use:e
-        { \exp_not:N \qrcode [ \exp_not:V \l__chatlinks_qr_tl ] { \l__chatlinks_url_str } }
+      \sys_if_engine_xetex:TF { \__chatlinks_qr_xetex: } { \__chatlinks_qr:n { } }
     \group_end:
   }
 
