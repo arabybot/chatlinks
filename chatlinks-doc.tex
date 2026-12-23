@@ -47,7 +47,8 @@ or later and works with pdf\LaTeX, Xe\LaTeX\ and Lua\LaTeX, with no shell escape
 
 \key{\cs{chatlink}\opt{options}\marg{service}\marg{contact}}
 
-Writes a link. Without the option \texttt{text}, the reader sees the number or the name.
+Writes a link. Without the option \texttt{text}, the reader sees the name, or the number
+with its country code.
 
 \key{\cs{chatqr}\opt{options}\marg{service}\marg{contact}}
 
@@ -79,6 +80,7 @@ Sets options for the rest of the group.
 \end{verbatim}
 \end{minipage}\hfill
 \begin{minipage}{.3\linewidth}
+\setlength{\parskip}{.8\baselineskip}
 \whatsapplink{+20 100 123 4567}
 
 \whatsapplink[text=Ask about this invoice,
@@ -124,11 +126,11 @@ reader still has to press send: no address can send a message by itself.
   What the reader sees and clicks.
 \item[\texttt{country =} \textit{digits}]
   The country code for numbers written the way they are dialled at home. With
-  \texttt{country=20}, \texttt{0100 123 4567} becomes \texttt{+20 100 123 4567}. Numbers
+  \texttt{country=20}, \texttt{0100 123 4567} becomes \texttt{+201001234567}. Numbers
   that begin with \texttt{+} or \texttt{00} are not touched. Do not use it for a country
   that keeps the first zero in international numbers, such as Italy.
 \item[\texttt{qr =} \marg{options of \texttt{\cs{qrcode}}}]
-  Size and error correction of the QR code. The default is
+  Size and error correction of the QR code. Without this option it is
   \texttt{\{height=2cm, level=M\}}. A long message makes a dense code: print it larger, or
   shorten the message.
 \end{description}
